@@ -1,0 +1,10 @@
+Flask
+Flask-SQLAlchemy
+Flask-Login
+Flask-Migrate
+werkzeug
+python-dotenv
+langchain-google-genai
+langchain-community
+langgraph
+tavily-python

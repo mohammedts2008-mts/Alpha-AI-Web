@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alpha AI</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --sidebar-bg: #f0f4f9; --main-bg: #ffffff; --text-color: #1f1f1f; --accent: #0b57d0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 280px; background: var(--sidebar-bg); display: flex; flex-direction: column; padding: 15px; border-left: 1px solid #ddd; transition: 0.3s; }
+        .new-chat-btn { background: #dde3ea; border: none; padding: 12px; border-radius: 25px; cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: bold; margin-bottom: 20px; }
+        .history-list { flex: 1; overflow-y: auto; }
+        .history-item { padding: 10px; border-radius: 10px; cursor: pointer; font-size: 14px; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .history-item:hover { background: #e2e7ed; }
+        .main-content { flex: 1; display: flex; flex-direction: column; background: var(--main-bg); position: relative; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 15px 30px; }
+        .logo { font-size: 24px; font-weight: bold; color: var(--accent); }
+        .user-actions { display: flex; gap: 15px; align-items: center; }
+        .login-btn { background: var(--accent); color: white; border: none; padding: 8px 20px; border-radius: 20px; cursor: pointer; text-decoration: none; font-size: 14px; }
+        .chat-area { flex: 1; overflow-y: auto; padding: 20px 15%; display: flex; flex-direction: column; gap: 25px; }
+        .msg { max-width: 85%; padding: 15px; border-radius: 10px; line-height: 1.6; }
+        .user-msg { align-self: flex-start; background: #f0f4f9; }
+        .bot-msg { align-self: flex-end; width: 100%; display: flex; gap: 15px; }
+        .bot-msg i { color: var(--accent); }
+        .input-container { padding: 20px 15%; position: relative; }
+        .input-wrapper { background: #f0f4f9; border-radius: 30px; padding: 10px 20px; display: flex; align-items: center; gap: 10px; }
+        input { flex: 1; border: none; background: transparent; outline: none; font-size: 16px; padding: 10px; }
+        .action-icons i { cursor: pointer; color: #444; font-size: 18px; margin-left: 10px; }
+        #pricing-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; }
+        .pricing-card { background: white; padding: 30px; border-radius: 20px; text-align: center; width: 400px; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <button class="new-chat-btn" onclick="location.reload()"><i class="fas fa-plus"></i> محادثة جديدة</button>
+        <div class="history-list" id="history">
+             <div class="history-item">أهلاً {{ username }} (خطة: {{ plan }})</div>
+        </div>
+        <div style="margin-top: auto; padding: 10px; border-top: 1px solid #ddd;">
+            <div onclick="showPlans()" style="cursor:pointer;"><i class="fas fa-crown" style="color: gold;"></i> ترقية لـ Pro</div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-bar">
+            <div class="logo">Alpha AI</div>
+            <div class="user-actions">
+                <i class="fas fa-share-alt" title="مشاركة" onclick="shareSite()"></i>
+                {% if current_user.is_authenticated %}
+                    <span style="font-size: 14px;">مرحباً، {{ current_user.username }}</span>
+                    <a href="/logout" style="font-size: 12px; color: red; margin-right: 10px;">خروج</a>
+                {% else %}
+                    <a href="/login" class="login-btn">دخول</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="chat-area" id="chat-box">
+            <div class="bot-msg">
+                <i class="fas fa-robot"></i>
+                <div>أهلاً بك يا <b>{{ username }}</b>. كيف أساعدك اليوم؟</div>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <div class="input-wrapper">
+                <input type="text" id="user-input" placeholder="اكتب لـ Alpha هنا...">
+                <div class="action-icons">
+                    <i class="fas fa-paper-plane" onclick="sendMessage()" style="color: var(--accent);"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="pricing-modal">
+        <div class="pricing-card">
+            <h3>ارتقِ بتجربتك مع Alpha Pro</h3>
+            <div style="border: 2px solid var(--accent); margin: 10px; padding: 15px; border-radius: 10px;">
+                <h4>الخطة المميزة</h4>
+                <p>50 ج.م / شهرياً</p>
+                <button class="login-btn" onclick="alert('سيتم توفير وسيلة الدفع قريباً!')">اشترك الآن</button>
+            </div>
+            <button onclick="hidePlans()" style="border:none; background:none; color:gray; margin-top:10px; cursor:pointer;">إغلاق</button>
+        </div>
+    </div>
+
+    <script>
+        function showPlans() { document.getElementById('pricing-modal').style.display = 'flex'; }
+        function hidePlans() { document.getElementById('pricing-modal').style.display = 'none'; }
+        function shareSite() { navigator.clipboard.writeText(window.location.href); alert("تم نسخ الرابط!"); }
+
+        async function sendMessage() {
+            const input = document.getElementById("user-input");
+            const chatBox = document.getElementById("chat-box");
+            if (!input.value.trim()) return;
+
+            const userText = input.value;
+            chatBox.innerHTML += `<div class="msg user-msg">${userText}</div>`;
+            input.value = "";
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ message: userText })
+                });
+                
+                const data = await response.json();
+                
+                // التعديل هنا: نأخذ النص من data.response مباشرة
+                const botReply = data.response; 
+                
+                chatBox.innerHTML += `<div class="bot-msg"><i class="fas fa-robot"></i><div>${botReply}</div></div>`;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            } catch (e) {
+                chatBox.innerHTML += `<div class="bot-msg"><i class="fas fa-robot"></i><div>عذراً، حدث خطأ في الاتصال.</div></div>`;
+            }
+        }
+
+        // إمكانية الإرسال بالضغط على Enter
+        document.getElementById("user-input").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html>
